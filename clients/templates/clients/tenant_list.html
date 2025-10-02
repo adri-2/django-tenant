@@ -1,0 +1,272 @@
+{% extends 'clients/base.html' %}
+
+{% block title %}Liste des Tenants{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>
+        <i class="fas fa-building"></i> Gestion des Tenants
+    </h2>
+    <a href="{% url 'clients:create_tenant' %}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Nouveau Tenant
+    </a>
+</div>
+
+<!-- Formulaire de recherche -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-8">
+                <input type="text" class="form-control" name="search" 
+                       placeholder="Rechercher par nom ou domaine..." 
+                       value="{{ request.GET.search }}">
+            </div>
+            <div class="col-md-2">
+                <select name="on_trial" class="form-select">
+                    <option value="">Tous</option>
+                    <option value="True" {% if request.GET.on_trial == 'True' %}selected{% endif %}>En essai</option>
+                    <option value="False" {% if request.GET.on_trial == 'False' %}selected{% endif %}>Payant</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-outline-primary w-100">
+                    <i class="fas fa-search"></i> Rechercher
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if tenants %}
+    <!-- Statistiques -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4>{{ tenants|length }}</h4>
+                            <p class="mb-0">Total Tenants</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-building fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4>{{ tenants|length }}</h4>
+                            <p class="mb-0">Actifs</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-check-circle fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4>
+                                {% for tenant in tenants %}
+                                    {% if tenant.on_trial %}{{ forloop.counter }}{% endif %}
+                                {% empty %}0{% endfor %}
+                            </h4>
+                            <p class="mb-0">En Essai</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-clock fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4>
+                                {% for tenant in tenants %}
+                                    {% if not tenant.on_trial %}{{ forloop.counter }}{% endif %}
+                                {% empty %}0{% endfor %}
+                            </h4>
+                            <p class="mb-0">Payants</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-dollar-sign fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Liste des tenants -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Liste des Tenants</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Nom</th>
+                            <th>Domaines</th>
+                            <th>Statut</th>
+                            <th>Date de création</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tenant in tenants %}
+                        <tr>
+                            <td>
+                                <span class="badge bg-secondary">#{{ tenant.id }}</span>
+                            </td>
+                            <td>
+                                <strong>{{ tenant.name }}</strong>
+                            </td>
+                            <td>
+                                {% for domain in tenant.domains.all %}
+                                    <span class="badge bg-primary me-1">
+                                        {% if domain.is_primary %}
+                                            <i class="fas fa-star"></i>
+                                        {% endif %}
+                                        {{ domain.domain }}
+                                    </span>
+                                {% empty %}
+                                    <span class="text-muted">Aucun domaine</span>
+                                {% endfor %}
+                            </td>
+                            <td>
+                                {% if tenant.on_trial %}
+                                    <span class="badge bg-warning">
+                                        <i class="fas fa-clock"></i> Essai
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-check"></i> Payant
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small class="text-muted">
+                                    {{ tenant.created_on|date:"d/m/Y" }}
+                                </small>
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'clients:tenant_detail' tenant.id %}" 
+                                       class="btn btn-outline-primary" 
+                                       title="Voir les détails">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <button type="button" 
+                                            class="btn btn-outline-danger"
+                                            title="Supprimer"
+                                            onclick="confirmDelete('{{ tenant.name }}', '{% url 'clients:delete_tenant' tenant.id %}')">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagination si nécessaire -->
+    {% if is_paginated %}
+    <nav aria-label="Navigation des pages" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Précédent</a>
+                </li>
+            {% endif %}
+            
+            <li class="page-item active">
+                <span class="page-link">Page {{ page_obj.number }} sur {{ page_obj.paginator.num_pages }}</span>
+            </li>
+            
+            {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}">Suivant</a>
+                </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+
+{% else %}
+    <!-- Aucun tenant trouvé -->
+    <div class="text-center py-5">
+        <i class="fas fa-building fa-4x text-muted mb-3"></i>
+        <h4 class="text-muted">Aucun tenant trouvé</h4>
+        <p class="text-muted">Commencez par créer votre premier tenant.</p>
+        <a href="{% url 'clients:create_tenant' %}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Créer un Tenant
+        </a>
+    </div>
+{% endif %}
+
+<!-- Modal de confirmation de suppression -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="deleteModalLabel">
+                    <i class="fas fa-exclamation-triangle"></i> Confirmer la suppression
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Êtes-vous sûr de vouloir supprimer le tenant <strong id="tenantName"></strong> ?</p>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>Attention :</strong> Cette action est irréversible et supprimera toutes les données associées.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <form id="deleteForm" method="post" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash"></i> Supprimer
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function confirmDelete(tenantName, deleteUrl) {
+    document.getElementById('tenantName').textContent = tenantName;
+    document.getElementById('deleteForm').action = deleteUrl;
+    
+    const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    modal.show();
+}
+
+// Auto-refresh des statistiques toutes les 30 secondes
+setInterval(function() {
+    // Ici on pourrait ajouter une requête AJAX pour mettre à jour les stats
+}, 30000);
+</script>
+{% endblock %}
